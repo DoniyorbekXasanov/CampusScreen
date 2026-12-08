@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Screen Controller — Admin</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --red-hover: #dc2626;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Login View */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .login-card h1 {
+      font-size: 1.4rem;
+      margin-bottom: 6px;
+    }
+
+    .login-card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 24px;
+    }
+
+    /* Buttons & Inputs */
+    input[type="password"],
+    input[type="number"],
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .btn:hover { filter: brightness(1.12); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); filter: none; }
+    .btn-danger { background: var(--red); }
+    .btn-danger:hover { background: var(--red-hover); filter: none; }
+    .btn-amber { background: var(--amber); color: #0f172a; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-sm { padding: 7px 11px; font-size: 0.82rem; }
+    .btn-full { width: 100%; }
+
+    .error-msg {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-top: 12px;
+    }
+
+    /* Dashboard Layout */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .screen-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.14);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .screen-pill.offline {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .screen-pill.offline .dot {
+      background: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 24px 16px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    /* Pinned Alert */
+    .pinned-banner {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pinned-banner strong {
+      color: #fcd34d;
+    }
+
+    /* Upload Box */
+    .dropzone {
+      border: 2px dashed #475569;
+      border-radius: var(--radius);
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .dropzone p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 6px;
+    }
+
+    .upload-controls {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .duration-field {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .duration-field input {
+      width: 90px;
+    }
+
+    .selected-files {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: #93c5fd;
+    }
+
+    /* Media List */
+    .media-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .media-item {
+      display: grid;
+      grid-template-columns: 120px 1fr auto;
+      gap: 16px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .media-item.is-hidden {
+      opacity: 0.6;
+    }
+
+    .media-item.is-pinned {
+      border-color: var(--amber);
+    }
+
+    .thumb {
+      width: 120px;
+      height: 72px;
+      border-radius: 6px;
+      background: #000;
+      object-fit: contain;
+      display: block;
+    }
+
+    .item-info {
+      min-width: 0;
+    }
+
+    .item-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 6px;
+    }
+
+    .item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .badge-showing { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .badge-hidden { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+    .badge-pinned { background: rgba(245, 158, 11, 0.25); color: #fcd34d; }
+
+    .inline-duration {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .inline-duration input {
+      width: 64px;
+      padding: 4px 8px;
+      font-size: 0.82rem;
+    }
+
+    .item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 720px) {
+      .media-item {
+        grid-template-columns: 1fr;
+      }
+      .thumb {
+        width: 100%;
+        height: 160px;
+      }
+      .item-actions {
+        justify-content: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login View -->
+  <div id="loginView" class="login-wrap hidden">
+    <div class="login-card">
+      <h1>Campus Screen Controller</h1>
+      <p>Sign in to manage what is shown on the monitor.</p>
+      <form id="loginForm">
+        <input id="passwordInput" type="password" placeholder="Enter admin password" required autocomplete="current-password" />
+        <button type="submit" class="btn btn-primary btn-full" style="margin-top: 14px;">Sign In</button>
+        <div id="loginError" class="error-msg hidden"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dashboard View -->
+  <div id="dashboardView" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Campus Screen Controller</h1>
+        <span id="screenPill" class="screen-pill offline">
+          <span class="dot"></span>
+          <span id="screenCountText">0 screens connected</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <a href="/display" target="_blank" class="btn btn-sm">Open Display Preview</a>
+        <button id="logoutBtn" class="btn btn-sm">Log Out</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="pinnedBanner" class="pinned-banner hidden">
+        <div>
+          <strong>Pinned Mode Active:</strong> Only <span id="pinnedName"></span> is currently shown on the monitor.
+        </div>
+        <button id="unpinBtn" class="btn btn-amber btn-sm">Resume Full Playlist</button>
+      </div>
+
+      <!-- Upload Card -->
+      <section class="card">
+        <div class="card-title">Put Pictures or Videos on the Monitor</div>
+        <div id="dropzone" class="dropzone">
+          <strong>Click to choose files</strong> or drag and drop here
+          <p id="uploadHint">Supported: JPG, PNG, WEBP, GIF, MP4, WEBM</p>
+          <input id="fileInput" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm" class="hidden" />
+        </div>
+        <div id="selectedFiles" class="selected-files hidden"></div>
+        <div class="upload-controls">
+          <label class="duration-field">
+            <span>Show each picture for</span>
+            <input id="durationInput" type="number" min="2" max="3600" value="10" />
+            <span>seconds</span>
+          </label>
+          <button id="uploadBtn" class="btn btn-primary" disabled>Upload to Monitor</button>
+        </div>
+        <div id="uploadError" class="error-msg hidden"></div>
+      </section>
+
+      <!-- Playlist Card -->
+      <section class="card">
+        <div class="card-title">Current Monitor Playlist</div>
+        <div id="mediaList" class="media-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const loginView = document.getElementById('loginView');
+    const dashboardView = document.getElementById('dashboardView');
+    const loginForm = document.getElementById('loginForm');
+    const passwordInput = document.getElementById('passwordInput');
+    const loginError = document.getElementById('loginError');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    const screenPill = document.getElementById('screenPill');
+    const screenCountText = document.getElementById('screenCountText');
+    const pinnedBanner = document.getElementById('pinnedBanner');
+    const pinnedName = document.getElementById('pinnedName');
+    const unpinBtn = document.getElementById('unpinBtn');
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const selectedFilesEl = document.getElementById('selectedFiles');
+    const durationInput = document.getElementById('durationInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const uploadHint = document.getElementById('uploadHint');
+    const uploadError = document.getElementById('uploadError');
+    const mediaList = document.getElementById('mediaList');
+
+    let pendingFiles = [];
+    let currentItems = [];
+    let pollTimer = null;
+
+    function showLogin() {
+      if (pollTimer) clearInterval(pollTimer);
+      dashboardView.classList.add('hidden');
+      loginView.classList.remove('hidden');
+      passwordInput.focus();
+    }
+
+    function showDashboard() {
+      loginView.classList.add('hidden');
+      dashboardView.classList.remove('hidden');
+      loadItems();
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(loadItems, 5000);
+    }
+
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/auth/check');
+        const data = await res.json();
+        if (data.authenticated) {
+          showDashboard();
+        } else {
+          showLogin();
+        }
+      } catch {
+        showLogin();
+      }
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginError.classList.add('hidden');
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: passwordInput.value })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          loginError.textContent = data.error || 'Login failed.';
+          loginError.classList.remove('hidden');
+          return;
+        }
+        passwordInput.value = '';
+        showDashboard();
+      } catch {
+        loginError.textContent = 'Cannot reach server.';
+        loginError.classList.remove('hidden');
+      }
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      showLogin();
+    });
+
+    // File selection & drag-and-drop
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('dragover');
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      setPendingFiles(Array.from(e.dataTransfer.files || []));
+    });
+
+    fileInput.addEventListener('change', () => {
+      setPendingFiles(Array.from(fileInput.files || []));
+    });
+
+    function setPendingFiles(files) {
+      pendingFiles = files;
+      uploadError.classList.add('hidden');
+      if (files.length === 0) {
+        selectedFilesEl.classList.add('hidden');
+        uploadBtn.disabled = true;
+      } else {
+        selectedFilesEl.textContent = `${files.length} file(s) selected: ${files.map((f) => f.name).join(', ')}`;
+        selectedFilesEl.classList.remove('hidden');
+        uploadBtn.disabled = false;
+      }
+    }
+
+    uploadBtn.addEventListener('click', async () => {
+      if (pendingFiles.length === 0) return;
+      uploadError.classList.add('hidden');
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Uploading...';
+
+      const formData = new FormData();
+      formData.append('durationSec', durationInput.value || '10');
+      for (const file of pendingFiles) {
+        formData.append('files', file);
+      }
+
+      try {
+        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          uploadError.textContent = data.error || 'Upload failed.';
+          uploadError.classList.remove('hidden');
+        } else {
+          fileInput.value = '';
+          setPendingFiles([]);
+          await loadItems();
+        }
+      } catch {
+        uploadError.textContent = 'Network error while uploading.';
+        uploadError.classList.remove('hidden');
+      } finally {
+        uploadBtn.textContent = 'Upload to Monitor';
+        uploadBtn.disabled = pendingFiles.length === 0;
+      }
+    });
+
+    unpinBtn.addEventListener('click', async () => {
+      await fetch('/api/unpin', { method: 'POST' });
+      await loadItems();
+    });
+
+    async function loadItems() {
+      try {
+        const res = await fetch('/api/items', { cache: 'no-store' });
+        if (res.status === 401) {
+          showLogin();
+          return;
+        }
+        const data = await res.json();
+        currentItems = data.items || [];
+
+        const count = data.connectedScreens || 0;
+        screenCountText.textContent = count === 1 ? '1 screen connected' : `${count} screens connected`;
+        screenPill.classList.toggle('offline', count === 0);
+
+        if (data.maxFileSizeMb) {
+          uploadHint.textContent = `Supported: JPG, PNG, WEBP, GIF, MP4, WEBM (max ${data.maxFileSizeMb} MB per file)`;
+        }
+
+        const pinnedItem = currentItems.find((i) => i.id === data.pinnedId);
+        if (pinnedItem) {
+          pinnedName.textContent = `"${pinnedItem.originalName}"`;
+          pinnedBanner.classList.remove('hidden');
+        } else {
+          pinnedBanner.classList.add('hidden');
+        }
+
+        renderList(currentItems, data.pinnedId);
+      } catch {
+        // Ignore transient polling error
+      }
+    }
+
+    function renderList(items, pinnedId) {
+      mediaList.innerHTML = '';
+      if (items.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'No pictures or videos uploaded yet. Upload one above to show it on the monitor.';
+        mediaList.appendChild(empty);
+        return;
+      }
+
+      items.forEach((item, index) => {
+        const isPinned = item.id === pinnedId;
+        const row = document.createElement('div');
+        row.className = `media-item${item.visible ? '' : ' is-hidden'}${isPinned ? ' is-pinned' : ''}`;
+
+        // Thumbnail
+        let thumb;
+        if (item.type === 'video') {
+          thumb = document.createElement('video');
+          thumb.src = item.url;
+          thumb.muted = true;
+          thumb.playsInline = true;
+        } else {
+          thumb = document.createElement('img');
+          thumb.src = item.url;
+          thumb.alt = item.originalName;
+        }
+        thumb.className = 'thumb';
+
+        // Info
+        const info = document.createElement('div');
+        info.className = 'item-info';
+
+        const name = document.createElement('div');
+        name.className = 'item-name';
+        name.textContent = item.originalName;
+
+        const meta = document.createElement('div');
+        meta.className = 'item-meta';
+
+        const badge = document.createElement('span');
+        if (isPinned) {
+          badge.className = 'badge badge-pinned';
+          badge.textContent = 'Pinned Now';
+        } else if (item.visible) {
+          badge.className = 'badge badge-showing';
+          badge.textContent = 'Showing';
+        } else {
+          badge.className = 'badge badge-hidden';
+          badge.textContent = 'Hidden';
+        }
+        meta.appendChild(badge);
+
+        const typeText = document.createElement('span');
+        typeText.textContent = item.type.toUpperCase();
+        meta.appendChild(typeText);
+
+        if (item.type === 'image') {
+          const durWrap = document.createElement('label');
+          durWrap.className = 'inline-duration';
+          durWrap.append('Duration:');
+          const durInput = document.createElement('input');
+          durInput.type = 'number';
+          durInput.min = '2';
+          durInput.max = '3600';
+          durInput.value = item.durationSec;
+          durInput.addEventListener('change', async () => {
+            await fetch(`/api/items/${item.id}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ durationSec: Number(durInput.value) || 10 })
+            });
+            await loadItems();
+          });
+          durWrap.appendChild(durInput);
+          durWrap.append('sec');
+          meta.appendChild(durWrap);
+        }
+
+        info.appendChild(name);
+        info.appendChild(meta);
+
+        // Actions
+        const actions = document.createElement('div');
+        actions.className = 'item-actions';
+
+        const pinBtn = document.createElement('button');
+        pinBtn.className = `btn btn-sm ${isPinned ? 'btn-amber' : ''}`;
+        pinBtn.textContent = isPinned ? 'Unpin' : 'Show Now';
+        pinBtn.addEventListener('click', async () => {
+          await fetch(isPinned ? '/api/unpin' : `/api/pin/${item.id}`, { method: 'POST' });
+          await loadItems();
+        });
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.className = 'btn btn-sm';
+        toggleBtn.textContent = item.visible ? 'Hide' : 'Show';
+        toggleBtn.addEventListener('click', async () => {
+          await fetch(`/api/items/${item.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ visible: !item.visible })
+          });
+          await loadItems();
+        });
+
+        const upBtn = document.createElement('button');
+        upBtn.className = 'btn btn-sm';
+        upBtn.textContent = 'Up';
+        upBtn.disabled = index === 0;
+        upBtn.addEventListener('click', () => moveItem(index, -1));
+
+        const downBtn = document.createElement('button');
+        downBtn.className = 'btn btn-sm';
+        downBtn.textContent = 'Down';
+        downBtn.disabled = index === items.length - 1;
+        downBtn.addEventListener('click', () => moveItem(index, 1));
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-sm btn-danger';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async () => {
+          if (!confirm(`Delete "${item.originalName}"?`)) return;
+          await fetch(`/api/items/${item.id}`, { method: 'DELETE' });
+          await loadItems();
+        });
+
+        actions.append(pinBtn, toggleBtn, upBtn, downBtn, delBtn);
+        row.append(thumb, info, actions);
+        mediaList.appendChild(row);
+      });
+    }
+
+    async function moveItem(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= currentItems.length) return;
+      const order = currentItems.map((i) => i.id);
+      const [moved] = order.splice(index, 1);
+      order.splice(target, 0, moved);
+      await fetch('/api/items/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order })
+      });
+      await loadItems();
+    }
+
+    checkAuth();
+  </script>
+</body>
+</html>

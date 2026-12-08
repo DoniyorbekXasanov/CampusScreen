@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Display</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000000;
+      cursor: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background-color: #000000;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+    }
+
+    .slide.active {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <script>
+    (function () {
+      const stage = document.getElementById('stage');
+      let items = [];
+      let currentIndex = 0;
+      let timerId = null;
+      let currentVersion = null;
+      let activeEl = null;
+
+      // Double-click anywhere to toggle browser fullscreen when testing on a PC
+      document.addEventListener('dblclick', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      function clearPlayback() {
+        if (timerId) {
+          clearTimeout(timerId);
+          timerId = null;
+        }
+        if (activeEl && activeEl.tagName === 'VIDEO') {
+          activeEl.onended = null;
+          activeEl.onerror = null;
+          activeEl.pause();
+        }
+      }
+
+      function removeOldSlides(keepEl) {
+        const children = Array.from(stage.children);
+        for (const child of children) {
+          if (child !== keepEl) {
+            child.classList.remove('active');
+            setTimeout(() => {
+              if (child.parentNode === stage && child !== activeEl) {
+                if (child.tagName === 'VIDEO') {
+                  child.pause();
+                  child.removeAttribute('src');
+                  child.load();
+                }
+                child.remove();
+              }
+            }, 650);
+          }
+        }
+      }
+
+      function preloadNext(idx) {
+        if (items.length <= 1) return;
+        const nextItem = items[(idx + 1) % items.length];
+        if (nextItem.type === 'image') {
+          const img = new Image();
+          img.src = nextItem.url;
+        }
+      }
+
+      function showSlide(index) {
+        clearPlayback();
+
+        if (!items || items.length === 0) {
+          activeEl = null;
+          removeOldSlides(null);
+          return;
+        }
+
+        currentIndex = index % items.length;
+        const item = items[currentIndex];
+        preloadNext(currentIndex);
+
+        if (item.type === 'video') {
+          const video = document.createElement('video');
+          video.className = 'slide';
+          video.src = item.url;
+          video.autoplay = true;
+          video.muted = true;
+          video.playsInline = true;
+          video.loop = items.length === 1;
+
+          video.onended = () => {
+            if (items.length > 1) {
+              showSlide(currentIndex + 1);
+            }
+          };
+
+          video.onerror = () => {
+            if (items.length > 1) {
+              timerId = setTimeout(() => showSlide(currentIndex + 1), 2000);
+            }
+          };
+
+          stage.appendChild(video);
+          requestAnimationFrame(() => {
+            video.classList.add('active');
+          });
+          activeEl = video;
+          removeOldSlides(video);
+
+          video.play().catch(() => {
+            if (items.length > 1) {
+              timerId = setTimeout(() => showSlide(currentIndex + 1), (item.durationSec || 10) * 1000);
+            }
+          });
+        } else {
+          const img = document.createElement('img');
+          img.className = 'slide';
+          img.alt = '';
+          img.decoding = 'async';
+
+          const onReady = () => {
+            stage.appendChild(img);
+            requestAnimationFrame(() => {
+              img.classList.add('active');
+            });
+            activeEl = img;
+            removeOldSlides(img);
+
+            if (items.length > 1) {
+              timerId = setTimeout(() => {
+                showSlide(currentIndex + 1);
+              }, (item.durationSec || 10) * 1000);
+            }
+          };
+
+          img.onload = onReady;
+          img.onerror = () => {
+            if (items.length > 1) {
+              timerId = setTimeout(() => showSlide(currentIndex + 1), 2000);
+            }
+          };
+          img.src = item.url;
+        }
+      }
+
+      async function fetchPlaylist(forceRestart = false) {
+        try {
+          const res = await fetch('/api/display', { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+
+          if (!forceRestart && currentVersion === data.updatedAt) {
+            return;
+          }
+
+          currentVersion = data.updatedAt;
+          items = Array.isArray(data.items) ? data.items : [];
+          showSlide(0);
+        } catch {
+          // Network temporarily unavailable; keep showing current cached slide
+        }
+      }
+
+      function connectEvents() {
+        let es;
+        try {
+          es = new EventSource('/api/events');
+          es.addEventListener('connected', () => {
+            fetchPlaylist(false);
+          });
+          es.addEventListener('update', () => {
+            fetchPlaylist(true);
+          });
+          es.onerror = () => {
+            es.close();
+            setTimeout(connectEvents, 5000);
+          };
+        } catch {
+          setTimeout(connectEvents, 5000);
+        }
+      }
+
+      fetchPlaylist(true);
+      connectEvents();
+      setInterval(() => fetchPlaylist(false), 30000);
+    })();
+  </script>
+</body>
+</html>
